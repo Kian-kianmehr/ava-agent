@@ -9,6 +9,7 @@ class Settings(BaseSettings):
     log_level: str = "INFO"
     database_path: str = "data/ava-agent.sqlite3"
     service_api_key: str = ""
+    tavily_api_key: str = ""
 
     openai_api_key: str = ""
     llm_base_url: str = "https://api.openai.com/v1"
