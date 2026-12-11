@@ -152,8 +152,8 @@ class PodcastPipeline:
                     "Audit the revised script against ONLY the numbered evidence. Return JSON "
                     "with status and claims (claim, verdict, evidence_ids, rationale). Verdict "
                     "must be supported, unsupported, contradicted, or uncertain. IDs are 1-based. "
-                    "Do not infer support from outside knowledge. Script:\\n"
-                    f"{script}\\nEvidence:\\n{context}",
+                    "Do not infer support from outside knowledge. Script:\n"
+                    f"{script}\nEvidence:\n{context}",
                     task="editorial",
                     system="Be a skeptical evidence auditor. Output valid JSON only.",
                 )
