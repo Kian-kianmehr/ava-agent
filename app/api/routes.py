@@ -1,4 +1,7 @@
+from pathlib import Path
+
 from fastapi import APIRouter, Depends, Header, HTTPException, status
+from fastapi.responses import FileResponse
 from hmac import compare_digest
 
 
@@ -55,11 +58,16 @@ def get_script(job_id: str):
 @router.get("/jobs/{job_id}/audio")
 def get_audio(job_id: str):
     result = get_result(job_id)
-    if result.audio_status != "available":
-        raise HTTPException(
-            409, f"Audio is {result.audio_status}; configure a real TTS adapter."
-        )
-    return {"audio_url": result.audio_url, "status": result.audio_status}
+    if result.audio_status != "available" or not result.audio_url:
+        raise HTTPException(409, f"Audio is {result.audio_status}; no audio file is ready.")
+    audio_path = Path(str(result.metadata.get("audio_path") or ""))
+    if not audio_path.is_file():
+        raise HTTPException(410, "The generated audio file is no longer available.")
+    return FileResponse(
+        path=audio_path,
+        media_type="audio/mpeg",
+        filename=f"ava-podcast-{job_id}.mp3",
+    )
 
 
 @router.post("/jobs/{job_id}/cancel")
@@ -79,7 +87,7 @@ def capabilities():
         "evaluation": True,
         "targeted_revision": True,
         "research": settings.research_enabled,
-        "audio": settings.tts_provider != "none",
+        "audio": settings.tts_provider == "elevenlabs" and bool(settings.elevenlabs_api_key and settings.elevenlabs_voice_id),
         "durable_jobs": True,
         "storage": "sqlite",
         "auth": False,
