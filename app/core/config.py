@@ -10,6 +10,10 @@ class Settings(BaseSettings):
     database_path: str = "data/ava-agent.sqlite3"
     service_api_key: str = ""
     tavily_api_key: str = ""
+    elevenlabs_api_key: str = ""
+    elevenlabs_voice_id: str = ""
+    elevenlabs_model: str = "eleven_multilingual_v2"
+    audio_storage_dir: str = "data/audio"
 
     openai_api_key: str = ""
     llm_base_url: str = "https://api.openai.com/v1"
