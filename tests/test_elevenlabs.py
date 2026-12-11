@@ -59,3 +59,12 @@ async def test_synthesize_saves_mp3_and_uses_configured_voice(monkeypatch, tmp_p
     assert path.parent == tmp_path
     assert path.read_bytes().startswith(b"ID3")
     assert artifact.content_type == "audio/mpeg"
+
+
+def test_long_script_is_split_without_losing_text():
+    provider = ElevenLabsTTS()
+    text = ("این یک بند طولانی است. " * 900) + "\n\n" + ("بند دوم. " * 900)
+    chunks = provider._split_text(text)
+    assert len(chunks) > 1
+    assert all(0 < len(chunk) <= provider.max_chars_per_request for chunk in chunks)
+    assert "".join(chunks).replace(" ", "").replace("\n", "") == text.replace(" ", "").replace("\n", "")
