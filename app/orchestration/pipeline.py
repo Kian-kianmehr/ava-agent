@@ -1,7 +1,8 @@
 import json
 from datetime import datetime, timezone
 
-from app.audio.provider import UnavailableTTS
+from app.audio.provider import AudioSegment, UnavailableTTS
+from app.audio.elevenlabs import ElevenLabsTTS
 from app.core.config import settings
 from app.evaluation.fact_audit import parse_fact_audit
 from app.evaluation.quality import evaluate
@@ -179,11 +180,34 @@ class PodcastPipeline:
                     ),
                 )
 
-        await progress("preparing_audio", 92, "بررسی قابلیت تولید صوت")
+        await progress("preparing_audio", 92, "آماده‌سازی تولید صوت")
         audio_status = "unavailable"
-        tts = UnavailableTTS()
-        if request.generate_audio and (await tts.capabilities()).available:
-            audio_status = "pending"
+        audio_url = None
+        audio_path = None
+        if request.generate_audio:
+            if settings.tts_provider == "elevenlabs":
+                tts = ElevenLabsTTS()
+                capabilities = await tts.capabilities()
+                if not capabilities.available:
+                    raise RuntimeError(
+                        "ElevenLabs TTS is selected but ELEVENLABS_API_KEY or "
+                        "ELEVENLABS_VOICE_ID is missing."
+                    )
+                await progress("generating_audio", 95, "در حال تولید فایل صوتی اپیزود")
+                artifact = await tts.synthesize(
+                    [AudioSegment(speaker="host", text=script, index=0)],
+                    voice_map={"host": settings.elevenlabs_voice_id},
+                )
+                audio_status = "available"
+                audio_path = artifact.path
+                audio_url = f"/v1/jobs/{job_id}/audio"
+            else:
+                tts = UnavailableTTS()
+                if not (await tts.capabilities()).available:
+                    raise RuntimeError(
+                        "Audio was requested but no TTS provider is configured. "
+                        "Set TTS_PROVIDER=elevenlabs and provide ElevenLabs credentials."
+                    )
         await progress("completed", 100, "تولید متن و ممیزی اولیه کامل شد")
         return PodcastResult(
             job_id=job_id,
@@ -194,7 +218,10 @@ class PodcastPipeline:
             quality=report,
             fact_audit=audit,
             audio_status=audio_status,
+            audio_url=audio_url,
             metadata={
+                "audio_path": audio_path,
+                "audio_duration_seconds": None,
                 "format": request.format,
                 "duration_requested_minutes": request.duration_minutes,
                 "research_enabled": settings.research_enabled,
