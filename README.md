@@ -19,7 +19,9 @@ Independent Persian podcast production engine. It is designed to separate resear
 - OpenAI-compatible provider with simple/strong task-based model routing, timeouts and transient retries.
 - SQLite persistence for job requests, progress, final results and terminal states. Jobs survive service restarts.
 - On startup, previously active jobs are marked failed with an explicit interruption message; automatic resume/checkpointing is not implemented.
-- Research and TTS protocols; truthful unavailable states instead of fabricated sources/audio.
+- Live Tavily web research adapter with source title, URL, and excerpt retention.
+- ElevenLabs audio adapter that synthesizes a full script to MP3, persists it on mounted storage, and serves the artifact through the job audio endpoint.
+- Truthful unavailable/error states when credentials, provider configuration, or generated files are missing.
 - Source/script limits, concurrency control, structured logging and offline tests.
 
 ## Run
@@ -33,10 +35,10 @@ Docker: `docker build -t ava-agent . && docker run --env-file .env -p 8000:8000 
 - `GET /v1/capabilities`, `/v1/providers`, `/health`
 
 ## Configuration
-See `.env.example`. `DATABASE_PATH` defaults to `data/ava-agent.sqlite3`; mount persistent storage at that path in production. Without OPENAI_API_KEY, production jobs fail explicitly. Live research is off by default; implement a ResearchProvider and enable it. TTS currently exposes a provider contract and returns unavailable; an actual vendor adapter is required.
+See `.env.example`. `DATABASE_PATH` defaults to `data/ava-agent.sqlite3`; mount persistent storage at that path in production. Without OPENAI_API_KEY, production jobs fail explicitly. Live research requires `TAVILY_API_KEY` and `RESEARCH_ENABLED=true`. Audio requires `TTS_PROVIDER=elevenlabs`, `ELEVENLABS_API_KEY`, `ELEVENLABS_VOICE_ID`, and persistent `AUDIO_STORAGE_DIR`. The audio adapter currently produces a single-host continuous narration; multi-speaker rendering, measured duration metadata, and independent Persian pronunciation benchmarking are not implemented.
 
 ## Limitations
-SQLite is durable for a single service instance, not a distributed queue or multi-worker coordination system. Active jobs are marked interrupted after restart and are not resumed. No built-in live web search or guaranteed Persian TTS. Heuristics and model-based claim review do not certify truth. No user authentication: put behind an authenticated gateway and rate limits. High accuracy requires credible sources, independent corroboration, and benchmark evidence—not assumptions.
+SQLite is durable for a single service instance, not a distributed queue or multi-worker coordination system. Active jobs are marked interrupted after restart and are not resumed. Research and TTS require vendor credentials. Persian pronunciation quality depends on the selected ElevenLabs voice/model and must be checked on representative samples. Heuristics and model-based claim review do not certify truth. No user authentication: put behind an authenticated gateway and rate limits. High accuracy requires credible sources, independent corroboration, and benchmark evidence—not assumptions.
 
 ## Development
 `pytest` and `ruff check .`. See docs/ARCHITECTURE.md and docs/PROVIDERS.md.
