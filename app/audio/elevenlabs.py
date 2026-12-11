@@ -1,4 +1,5 @@
 from pathlib import Path
+from uuid import uuid4
 
 import httpx
 
@@ -56,6 +57,6 @@ class ElevenLabsTTS:
 
         output_dir = Path(settings.audio_storage_dir)
         output_dir.mkdir(parents=True, exist_ok=True)
-        output_path = output_dir / f"{segments[0].index}.mp3"
+        output_path = output_dir / f"{uuid4()}.mp3"
         output_path.write_bytes(audio)
         return AudioArtifact(path=str(output_path), duration_seconds=0)
