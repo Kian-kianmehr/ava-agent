@@ -147,6 +147,37 @@ class PodcastPipeline:
             if new_report.score < report.score:
                 break
             script, report = revised, new_report
+            if evidence:
+                revised_audit_raw = await self.llm.complete(
+                    "Audit the revised script against ONLY the numbered evidence. Return JSON "
+                    "with status and claims (claim, verdict, evidence_ids, rationale). Verdict "
+                    "must be supported, unsupported, contradicted, or uncertain. IDs are 1-based. "
+                    "Do not infer support from outside knowledge. Script:\\n"
+                    f"{script}\\nEvidence:\\n{context}",
+                    task="editorial",
+                    system="Be a skeptical evidence auditor. Output valid JSON only.",
+                )
+                audit = parse_fact_audit(revised_audit_raw, len(evidence))
+                for claim in audit.claims:
+                    if claim.verdict in {"unsupported", "contradicted", "uncertain"}:
+                        report.findings.append(
+                            Finding(
+                                criterion="claim_audit",
+                                severity="error" if claim.verdict == "contradicted" else "warning",
+                                message=f"{claim.verdict}: {claim.claim} — {claim.rationale}",
+                                instruction=(
+                                    "Remove, qualify, or rewrite this claim using only supplied "
+                                    "evidence; do not invent a source."
+                                ),
+                            )
+                        )
+                report.passed = not any(item.severity == "error" for item in report.findings)
+                report.score = max(
+                    0,
+                    100 - sum(
+                        20 if item.severity == "error" else 8 for item in report.findings
+                    ),
+                )
 
         await progress("preparing_audio", 92, "بررسی قابلیت تولید صوت")
         audio_status = "unavailable"
