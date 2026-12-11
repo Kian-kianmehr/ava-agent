@@ -1,10 +1,20 @@
-from fastapi import APIRouter, HTTPException, status
+from fastapi import APIRouter, Depends, Header, HTTPException, status
+from hmac import compare_digest
+
+
+def require_service_key(authorization: str = Header(default=""), x_service_key: str = Header(default="")):
+    configured = settings.service_api_key
+    supplied = x_service_key or authorization.removeprefix("Bearer ")
+    if configured and not compare_digest(supplied, configured):
+        raise HTTPException(401, "Invalid service credentials")
+    if settings.environment == "production" and not configured:
+        raise HTTPException(503, "Agent service API key is not configured")
 
 from app.core.config import settings
 from app.jobs.manager import manager
 from app.schemas import JobStatus, PodcastRequest, PodcastResult
 
-router = APIRouter(prefix="/v1")
+router = APIRouter(prefix="/v1", dependencies=[Depends(require_service_key)])
 
 
 @router.post("/jobs", response_model=JobStatus, status_code=status.HTTP_202_ACCEPTED)
