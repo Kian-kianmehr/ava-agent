@@ -1,0 +1,35 @@
+from fastapi import APIRouter,HTTPException,status
+from app.core.config import settings
+from app.jobs.manager import manager
+from app.schemas import JobStatus,PodcastRequest,PodcastResult
+router=APIRouter(prefix="/v1")
+@router.post("/jobs",response_model=JobStatus,status_code=status.HTTP_202_ACCEPTED)
+def create_job(request:PodcastRequest): return manager.create(request).status
+@router.get("/jobs/{job_id}",response_model=JobStatus)
+def get_job(job_id:str):
+ job=manager.get(job_id)
+ if not job: raise HTTPException(404,"Job not found")
+ return job.status
+@router.get("/jobs/{job_id}/result",response_model=PodcastResult)
+def get_result(job_id:str):
+ job=manager.get(job_id)
+ if not job: raise HTTPException(404,"Job not found")
+ if not job.result: raise HTTPException(409,f"Result unavailable in state {job.status.state}")
+ return job.result
+@router.get("/jobs/{job_id}/script")
+def get_script(job_id:str):
+ result=get_result(job_id); return {"job_id":result.job_id,"title":result.title,"script":result.script,"evidence":result.evidence,"quality":result.quality}
+@router.get("/jobs/{job_id}/audio")
+def get_audio(job_id:str):
+ result=get_result(job_id)
+ if result.audio_status!="available": raise HTTPException(409,f"Audio is {result.audio_status}; configure a real TTS adapter.")
+ return {"audio_url":result.audio_url,"status":result.audio_status}
+@router.post("/jobs/{job_id}/cancel")
+def cancel_job(job_id:str):
+ job=manager.get(job_id)
+ if not job: raise HTTPException(404,"Job not found")
+ manager.cancel(job); return {"job_id":job_id,"status":"cancellation_requested"}
+@router.get("/capabilities")
+def capabilities(): return {"pipeline":True,"script_generation":True,"evaluation":True,"targeted_revision":True,"research":settings.research_enabled,"audio":settings.tts_provider!="none","durable_jobs":False,"auth":False}
+@router.get("/providers")
+def providers(): return {"llm":"openai-compatible" if settings.openai_api_key else "unconfigured","research":"configured" if settings.research_enabled else "disabled","tts":settings.tts_provider}
