@@ -6,14 +6,14 @@ from app.core.config import settings
 from app.evaluation.fact_audit import parse_fact_audit
 from app.evaluation.quality import evaluate
 from app.providers.llm import OpenAICompatibleProvider
-from app.providers.research import DisabledResearchProvider
+from app.providers.research import DisabledResearchProvider, TavilyResearchProvider
 from app.schemas import Evidence, FactAudit, Finding, PodcastRequest, PodcastResult
 
 
 class PodcastPipeline:
     def __init__(self, llm=None, research=None):
         self.llm = llm or OpenAICompatibleProvider()
-        self.research = research or DisabledResearchProvider()
+        self.research = research or (TavilyResearchProvider() if settings.research_enabled else DisabledResearchProvider())
 
     async def run(self, job_id: str, request: PodcastRequest, progress):
         await progress("understanding_request", 8, "در حال تحلیل درخواست")
