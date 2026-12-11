@@ -28,7 +28,9 @@ services:
       - key: LLM_STRONG_MODEL
         value: gpt-4o
       - key: RESEARCH_ENABLED
-        value: false
+        value: true
+      - key: TAVILY_API_KEY
+        sync: false
       - key: TTS_PROVIDER
         value: none
       - key: MAX_REVISIONS
