@@ -1,0 +1,35 @@
+services:
+  - type: web
+    name: ava-agent
+    runtime: docker
+    plan: starter
+    region: frankfurt
+    branch: master
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
+    autoDeploy: true
+    disk:
+      name: ava-agent-data
+      mountPath: /app/data
+      sizeGB: 1
+    envVars:
+      - key: ENVIRONMENT
+        value: production
+      - key: DATABASE_PATH
+        value: /app/data/ava-agent.sqlite3
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: LLM_BASE_URL
+        value: https://api.openai.com/v1
+      - key: LLM_MODEL
+        value: gpt-4o-mini
+      - key: LLM_STRONG_MODEL
+        value: gpt-4o
+      - key: RESEARCH_ENABLED
+        value: false
+      - key: TTS_PROVIDER
+        value: none
+      - key: MAX_REVISIONS
+        value: 2
+      - key: MAX_JOB_CONCURRENCY
+        value: 2
