@@ -56,7 +56,7 @@ class JobManager:
             }:
                 job.status.state = JobState.failed
                 job.status.message = "تولید به‌دلیل توقف سرویس ناتمام ماند"
-                job.status.error = "Process restarted before the job completed."
+                job.status.error = "Process stopped because the service restarted before the job completed."
                 job.status.updated_at = datetime.now(timezone.utc)
                 self.store.save(job.id, job.request, job.status, job.result)
             self.jobs[job.id] = job
