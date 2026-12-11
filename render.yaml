@@ -32,7 +32,13 @@ services:
       - key: TAVILY_API_KEY
         sync: false
       - key: TTS_PROVIDER
-        value: none
+        value: elevenlabs
+      - key: ELEVENLABS_API_KEY
+        sync: false
+      - key: ELEVENLABS_VOICE_ID
+        sync: false
+      - key: ELEVENLABS_MODEL
+        value: eleven_multilingual_v2
       - key: MAX_REVISIONS
         value: 2
       - key: MAX_JOB_CONCURRENCY
