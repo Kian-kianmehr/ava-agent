@@ -8,7 +8,7 @@ router = APIRouter(prefix="/v1")
 
 
 @router.post("/jobs", response_model=JobStatus, status_code=status.HTTP_202_ACCEPTED)
-def create_job(request: PodcastRequest):
+async def create_job(request: PodcastRequest):
     return manager.create(request).status
 
 
