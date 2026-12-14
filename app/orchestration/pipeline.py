@@ -13,7 +13,11 @@ from app.schemas import Evidence, FactAudit, Finding, PodcastRequest, PodcastRes
 class PodcastPipeline:
     def __init__(self, llm=None, research=None):
         self.llm = llm or OpenAICompatibleProvider()
-        self.research = research or (\n            TavilyResearchProvider()\n            if settings.research_enabled and settings.tavily_api_key\n            else DisabledResearchProvider()\n        )
+        self.research = research or (
+            TavilyResearchProvider()
+            if settings.research_enabled and settings.tavily_api_key
+            else DisabledResearchProvider()
+        )
 
     async def run(self, job_id: str, request: PodcastRequest, progress):
         await progress("understanding_request", 8, "در حال تحلیل درخواست")
