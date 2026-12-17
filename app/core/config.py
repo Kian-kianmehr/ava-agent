@@ -26,7 +26,24 @@ class Settings(BaseSettings):
     max_script_words: int = 6000
     max_revisions: int = 2
     max_job_concurrency: int = 3
-    request_timeout_seconds: float = 60
+    request_timeout_seconds: float = 180
+    llm_timeout_seconds: float = 180
+    llm_synthesis_timeout_seconds: float = 300
+
+    @property
+    def openai_configured(self) -> bool:
+        return bool(self.openai_api_key and self.openai_api_key.strip())
+
+    @property
+    def research_ready(self) -> bool:
+        return bool(self.research_enabled and self.tavily_api_key and self.tavily_api_key.strip())
+
+    @property
+    def tts_ready(self) -> bool:
+        return (
+            self.tts_provider == "elevenlabs"
+            and bool(self.elevenlabs_api_key and self.elevenlabs_voice_id)
+        )
 
 
 settings = Settings()

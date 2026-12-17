@@ -1,21 +1,33 @@
 from pathlib import Path
+from hmac import compare_digest
 
 from fastapi import APIRouter, Depends, Header, HTTPException, status
 from fastapi.responses import FileResponse
-from hmac import compare_digest
-
-
-def require_service_key(authorization: str = Header(default=""), x_service_key: str = Header(default="")):
-    configured = settings.service_api_key
-    supplied = x_service_key or authorization.removeprefix("Bearer ")
-    if configured and not compare_digest(supplied, configured):
-        raise HTTPException(401, "Invalid service credentials")
-    if settings.environment == "production" and not configured:
-        raise HTTPException(503, "Agent service API key is not configured")
 
 from app.core.config import settings
 from app.jobs.manager import manager
 from app.schemas import JobStatus, PodcastRequest, PodcastResult
+
+
+def require_service_key(
+    authorization: str = Header(default=""),
+    x_service_key: str = Header(default=""),
+):
+    configured = (settings.service_api_key or "").strip()
+    supplied = (x_service_key or authorization.removeprefix("Bearer ") or "").strip()
+    if not configured:
+        if settings.environment == "production":
+            raise HTTPException(
+                503,
+                "AGENT_AUTH_NOT_CONFIGURED: set SERVICE_API_KEY on ava-agent",
+            )
+        return
+    if not supplied or not compare_digest(supplied, configured):
+        raise HTTPException(
+            401,
+            "AGENT_AUTH_FAILED: X-Service-Key/Bearer does not match SERVICE_API_KEY",
+        )
+
 
 router = APIRouter(prefix="/v1", dependencies=[Depends(require_service_key)])
 
@@ -86,18 +98,18 @@ def capabilities():
         "script_generation": True,
         "evaluation": True,
         "targeted_revision": True,
-        "research": settings.research_enabled,
-        "audio": settings.tts_provider == "elevenlabs" and bool(settings.elevenlabs_api_key and settings.elevenlabs_voice_id),
+        "research": settings.research_ready,
+        "audio": settings.tts_ready,
         "durable_jobs": True,
         "storage": "sqlite",
-        "auth": False,
+        "auth": bool(settings.service_api_key),
     }
 
 
 @router.get("/providers")
 def providers():
     return {
-        "llm": "openai-compatible" if settings.openai_api_key else "unconfigured",
-        "research": "configured" if settings.research_enabled else "disabled",
+        "llm": "openai-compatible" if settings.openai_configured else "unconfigured",
+        "research": "configured" if settings.research_ready else "disabled",
         "tts": settings.tts_provider,
     }
