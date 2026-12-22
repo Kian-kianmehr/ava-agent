@@ -1,4 +1,5 @@
 import asyncio
+import logging
 from datetime import datetime, timezone
 from uuid import uuid4
 
@@ -6,6 +7,9 @@ from app.core.config import settings
 from app.jobs.store import JobStore
 from app.orchestration.pipeline import PodcastPipeline
 from app.schemas import JobState, JobStatus, PodcastRequest, PodcastResult
+
+
+logger = logging.getLogger(__name__)
 
 
 class Job:
@@ -87,6 +91,14 @@ class JobManager:
                 job.status.message = "تولید لغو شد"
                 raise
             except Exception as exc:
+                logger.error(
+                    "Agent job failed",
+                    extra={
+                        "job_id": job.id,
+                        "error_type": type(exc).__name__,
+                        "error": str(exc)[:400],
+                    },
+                )
                 job.status.state = JobState.failed
                 job.status.error = str(exc)
                 job.status.message = "تولید با خطا متوقف شد"
